@@ -49,6 +49,27 @@ import {
 /** Stämplas in i varje specifikation. Höj vid ändringar som flyttar siffror. */
 export const MOTOR_VERSION = 'motor@1';
 
+/**
+ * Vad motorn faktiskt behöver ur en tidigare lönespecifikation.
+ *
+ * Avsiktligt smalare än `Lonespec`: en sparad specifikation bär ögonblicksbilder av parametrar,
+ * företag och anställd, och inget av det behövs för att vika ihop en ackumulator. Den smala typen
+ * gör att servern kan skicka historiken till webbläsarens förhandsvisning utan att skicka
+ * hundratals kilobyte — och `Lonespec` uppfyller den strukturellt, så inget behöver konverteras.
+ */
+export interface Historikpost {
+	readonly period: string;
+	readonly resultat: {
+		readonly underlag: Pick<
+			Underlag,
+			'kontantbruttoOre' | 'engangsUnderlagOre' | 'formansbruttoOre' | 'skattefriaErsattningarOre'
+		>;
+		readonly skatt: Pick<Skatteresultat, 'totalOre'>;
+		readonly attUtbetalaOre: Ore;
+		readonly semester: { readonly uttag: { betald: number; obetald: number; sparad: number } };
+	};
+}
+
 export interface BeraknaInput {
 	readonly lonespec: Pick<Lonespec, 'rader' | 'skattInput' | 'period'>;
 	readonly anstalld: Anstalld;
@@ -56,8 +77,13 @@ export interface BeraknaInput {
 	readonly parametrar: Parametrar;
 	readonly loneartsplan: ReadonlyMap<number, Loneart>;
 	readonly skattetabell: SkattetabellIndex;
-	/** Tidigare specifikationer för samma anställd. Ackumulatorerna viks fram ur strömmen. */
-	readonly historik: readonly Lonespec[];
+	/**
+	 * Tidigare specifikationer för samma anställd. Ackumulatorerna viks fram ur strömmen.
+	 *
+	 * Skickas den tom blir årets värden lika med periodens — vilket ser rimligt ut i januari och
+	 * är fel i alla andra månader.
+	 */
+	readonly historik: readonly Historikpost[];
 }
 
 export class OkandLoneartError extends Error {
@@ -256,7 +282,7 @@ const tomtSnapshot = (kalenderar: number, tomPeriod: string): AckumulatorSnapsho
  */
 export function beraknaIngaendeAckumulator(
 	period: string,
-	historik: readonly Lonespec[],
+	historik: readonly Historikpost[],
 	anstalld: Anstalld
 ): AckumulatorSnapshot {
 	const ar = arAv(period);
@@ -306,7 +332,7 @@ export function uttagnaDagar(
 /** Ingående saldo: den anställdas öppningsbalans minus allt som tagits ut i tidigare perioder. */
 export function beraknaIngaendeSemester(
 	semesterar: string,
-	historik: readonly Lonespec[],
+	historik: readonly Historikpost[],
 	period: string,
 	anstalld: Anstalld
 ): SemesterSaldo {

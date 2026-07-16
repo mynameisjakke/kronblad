@@ -54,7 +54,10 @@
 	const loneartsplan = $derived(new Map<number, Loneart>(data.lonearter.map((l) => [l.kod, l])));
 	const skattetabell = $derived(skattetabellIndexAv(data.skattetabeller));
 
-	/** Samma beräkning som servern gör. Kastar vid okänd löneart — fångas och visas. */
+	/**
+	 * Samma beräkning som servern gör, med samma historik — annars visar förhandsvisningen årets
+	 * värden som om varje månad vore årets första. Kastar vid okänd löneart; fångas och visas.
+	 */
 	const berakning = $derived.by(() => {
 		try {
 			const resultat = beraknaLonespec({
@@ -64,7 +67,7 @@
 				parametrar: data.parametrar,
 				loneartsplan,
 				skattetabell,
-				historik: []
+				historik: data.historik
 			});
 			return { resultat, fel: null };
 		} catch (e) {

@@ -104,6 +104,35 @@ describe('utgående ackumulator', () => {
 	});
 });
 
+describe('historiken måste följa med hela vägen', () => {
+	// Regressionsvakt. Panelens förhandsvisning körde motorn med historik: [] och visade därför
+	// årets värden som om varje månad vore årets första — medan PDF:en, som läser sparat
+	// resultat, visade rätt. Samma indata måste ge samma svar oavsett var motorn körs.
+	const historik = Array.from({ length: 5 }, (_, i) => sparad(`2025-0${i + 1}`, 36_953_00));
+
+	it('tom historik ger årets värden = periodens värden', () => {
+		const r = beraknaLonespec(input([rad({ beloppOre: 36_953_00 })], { lonespec: { period: '2025-06' } }));
+		expect(r.ackumulator.utgaende.bruttolonOre).toBe(36_953_00);
+	});
+
+	it('med historik ackumuleras året — och skillnaden är stor nog att synas', () => {
+		const r = beraknaLonespec(
+			input([rad({ beloppOre: 36_953_00 })], { lonespec: { period: '2025-06' }, historik })
+		);
+		expect(r.ackumulator.utgaende.bruttolonOre).toBe(6 * 36_953_00);
+		// Fem gånger periodens värde i skillnad. Går det här testet sönder syns det.
+		expect(r.ackumulator.utgaende.bruttolonOre).not.toBe(r.underlag.kontantbruttoOre);
+	});
+
+	it('räknar netto och skatt för året, inte bara för månaden', () => {
+		const r = beraknaLonespec(
+			input([rad({ beloppOre: 36_953_00 })], { lonespec: { period: '2025-06' }, historik })
+		);
+		expect(r.ackumulator.utgaende.avdragenSkattOre).toBe(6 * r.skatt.totalOre);
+		expect(r.ackumulator.utgaende.nettolonOre).toBe(6 * r.attUtbetalaOre);
+	});
+});
+
 describe('ackumulatorn härleds ur strömmen, aldrig ur föregående utgående värde', () => {
 	it('en rättad tidigare period slår igenom automatiskt', () => {
 		// Det är hela skälet till att inte kedja: rättar man mars ska april bli rätt av sig självt.
