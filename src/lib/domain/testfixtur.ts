@@ -37,11 +37,12 @@ export const foretag: Foretag = {
 
 export const anstalld = (over: Partial<Anstalld> = {}): Anstalld => ({
 	schemaVersion: 1,
-	id: 'test-testsson',
+	id: 'tolvan-tolvansson',
 	anstallningsnummer: '1',
+	// Sveriges kanoniska testpersonnummer. Luhn-giltigt, och ingen är född 1912 och i arbete.
 	personnummer: '19121212-1212',
-	fornamn: 'Test',
-	efternamn: 'Testsson',
+	fornamn: 'Tolvan',
+	efternamn: 'Tolvansson',
 	adress: { gata: 'Gatan 2', postnummer: '111 11', ort: 'Stockholm' },
 	epost: null,
 	befattning: null,
@@ -91,8 +92,8 @@ export const rad = (over: Partial<Lonerad> = {}): Lonerad => ({
 
 export const lonespec = (rader: Lonerad[], over: Partial<LonespecInput> = {}): LonespecInput => ({
 	schemaVersion: 1,
-	id: 'test-testsson__2026-01',
-	anstalldId: 'test-testsson',
+	id: 'tolvan-tolvansson__2026-01',
+	anstalldId: 'tolvan-tolvansson',
 	period: '2026-01',
 	utbetalningsdatum: '2026-01-25',
 	avserPeriodFran: '2026-01-01',

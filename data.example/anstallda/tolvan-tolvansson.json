@@ -1,16 +1,16 @@
 {
 	"schemaVersion": 1,
-	"id": "anna-andersson",
+	"id": "tolvan-tolvansson",
 	"anstallningsnummer": "1042",
 	"personnummer": "19121212-1212",
-	"fornamn": "Anna",
-	"efternamn": "Andersson",
+	"fornamn": "Tolvan",
+	"efternamn": "Tolvansson",
 	"adress": {
-		"gata": "Vasagatan 8 B",
-		"postnummer": "113 26",
+		"gata": "Testgatan 12",
+		"postnummer": "111 12",
 		"ort": "Stockholm"
 	},
-	"epost": "anna.andersson@nordlysteknik.se",
+	"epost": "tolvan@example.com",
 	"befattning": "Systemutvecklare",
 	"anstallningsdatum": "2021-08-16",
 	"slutdatum": null,
@@ -29,15 +29,15 @@
 		"jamkningGiltigTom": null,
 		"extraSkatteavdragOre": null
 	},
-	"bank": {
-		"clearing": "8327",
-		"konto": "9 421 337-5"
-	},
 	"semester": {
 		"dagarPerAr": 25,
 		"regel": "sammalone",
 		"semestertillaggProcentOverride": null,
 		"rorligSemesterlonProcentOverride": null
+	},
+	"bank": {
+		"clearing": "8327",
+		"konto": "1234567-8"
 	},
 	"ingaendeBalanser": {
 		"galltFranOchMed": "2026-01-01",

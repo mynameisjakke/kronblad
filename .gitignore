@@ -1,30 +1,51 @@
-node_modules
+# ─────────────────────────────────────────────────────────────────────────────
+#  LÖNEDATA — FÅR ALDRIG COMMITTAS
+#
+#  data/ innehåller personnummer, löner, bankkonton och adresser. En
+#  lönespecifikation med sjuklön eller fackavgift bär dessutom uppgifter om
+#  hälsa och facktillhörighet — känsliga personuppgifter enligt GDPR artikel 9.
+#
+#  Reglerna nedan är avsiktligt överlappande. Att av misstag publicera någons
+#  personnummer går inte att ångra: det ligger kvar i klonar, forkar och cachar
+#  långt efter att man tagit bort det.
+#
+#  data.example/ är däremot committad. Den innehåller bara påhittade uppgifter
+#  och Sveriges kanoniska testpersonnummer (19121212-1212).
+# ─────────────────────────────────────────────────────────────────────────────
+/data
+/data/**
+data/
 
-# Output
+# Lönespecifikationer i PDF, var de än hamnar.
+*.pdf
+
+# Uppladdade logotyper och annat som hör till en verklig installation.
+/static/assets
+/**/assets/logo.*
+
+# ── Beroenden och byggresultat ──
+node_modules
+/.svelte-kit
+/build
 .output
 .vercel
 .netlify
 .wrangler
-/.svelte-kit
-/build
 
-# OS
-.DS_Store
-Thumbs.db
-
-# Env
+# ── Miljö ──
 .env
 .env.*
 !.env.example
 !.env.test
 
-# Vite
+# ── Verktyg ──
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+/test-results
+/playwright-report
 
-# Löneunderlag. Innehåller personnummer och lönedata — får aldrig lämna maskinen.
-/data
-
-# Genererade lönespecifikationer och tillfälliga filer
-/*.pdf
+# ── Tillfälligt ──
 *.tmp.*
+*.tmp
+.DS_Store
+Thumbs.db

@@ -26,4 +26,4 @@ if (await finns(MAL)) {
 
 await cp(KALLA, MAL, { recursive: true });
 console.log(`Kopierade ${KALLA} → ${MAL}`);
-console.log('Öppna /lonespec/anna-andersson/2026-01/utskrift');
+console.log('Öppna http://localhost:5173 och välj en period för Tolvan Tolvansson.');

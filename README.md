@@ -1,161 +1,199 @@
-# Lönespecifikation
+# Kronblad
 
-Internt verktyg för att skapa svenska lönespecifikationer och skriva ut dem till PDF. Körs lokalt.
-Ingen inloggning, ingen databas, ingen hosting.
+**Swedish payslips — *lönespecifikationer* — that are actually correct.**
+
+Fill in the month, watch it calculate, print a PDF. Runs locally. No login, no database,
+no hosting. Your payroll data never leaves the machine.
+
+Tax comes from Skatteverket's official tables — not an approximation.
 
 ```bash
 pnpm install
-pnpm seed          # kopierar data.example/ → data/
+pnpm seed      # data.example/ → data/
 pnpm dev
 ```
 
-Öppna <http://localhost:5173>. Välj en anställd och en period, fyll i lönerader, se
-förhandsvisningen räkna om medan du skriver, och tryck **Generera lönespecifikation** → ⌘P →
-**Spara som PDF**.
+Open <http://localhost:5173>, pick an employee and a period, fill in the rows, then
+**Generera lönespecifikation** → ⌘P → *Save as PDF*.
 
-| Sida | |
-|---|---|
-| `/` | Anställda och deras perioder. Här skapar du nya anställda. |
-| `/anstallda/ny` | Ny anställd — lön, skattetabell, semesterregel, ingående saldon. |
-| `/lonespec/{anställd}/{period}` | Panelen: fyll i till vänster, förhandsvisning till höger. |
-| `/foretag` | Företagsuppgifter, logotyp, accentfärg. |
-| `/lonearter` | Löneartsplanen och flaggorna som styr skattelogiken. |
+> Untick **"Headers and footers"** in the print dialog the first time. Browsers stamp the
+> date and URL on the page otherwise, and CSS cannot suppress it. Chrome remembers.
 
-> **Kryssa ur "Rubriker och sidfötter"** i utskriftsdialogen första gången. Webbläsaren lägger
-> annars på datum och URL överst på sidan, och det går inte att stänga av från CSS. Chrome minns
-> valet. Chrome är den webbläsare vi stöder — Firefox härleder filnamnet ur URL:en i stället för ur
-> `document.title` i vissa versioner.
+---
 
-## ⚠️ `data/` får aldrig lämna maskinen
+## Why this exists
 
-`data/` innehåller personnummer och lönedata och är gitignorerad. En lönespecifikation med en rad
-för sjuklön eller fackavgift innehåller dessutom uppgifter om hälsa och facktillhörighet —
-**känsliga personuppgifter enligt GDPR artikel 9**.
+Sweden has no law saying what a payslip must contain. The only statutory requirement is
+telling the employee how much tax was withheld — *skatteförfarandelagen* 10 kap. 19 §.
+Everything else is convention or collective agreement.
 
-IMY och Srf är samstämmiga om att lönespecifikationer inte bör mejlas, och att den anställda inte
-kan samtycka till otillräcklig säkerhet. Skickar du dem vidare: gör det inte som mejlbilaga.
+So this follows **[Srf LUT 2](https://tidningenkonsulten.se/app/uploads/sites/3/2019/09/srf-lut-2.pdf)**,
+the Swedish payroll consultants' de facto standard, and says so where it deviates.
 
-## Vad som gäller rättsligt
+## What it does
 
-Det finns **ingen lag som säger vad en lönespecifikation ska innehålla**. Det enda tvingande är att
-tala om hur mycket skatt som dragits — skatteförfarandelagen 10 kap. 19 §. Allt annat är sedvänja
-eller kollektivavtal.
+- **Real tax lookup** against Skatteverket's published tables for 2024, 2025 and 2026 —
+  including jämkning and engångsskatt
+- **Förmåner** with net- and gross deductions, and the tax mechanics done right
+- **Karensavdrag** in the post-2019 three-row model
+- **Semester** with saved days, per-vintage 5-year expiry, sammalöne- and procentregeln
+- **Year-to-date accumulators** across months, reconcilable against Skatteverket's Mina sidor
+- **Branded PDF** via the browser's own print pipeline — logo, accent colour, A4
 
-Vi följer **Srf LUT 2** (Srf konsulternas lönegrupp), som är branschstandard:
-<https://tidningenkonsulten.se/app/uploads/sites/3/2019/09/srf-lut-2.pdf>
+## Four ideas hold it together
 
-Två medvetna avsteg från Srf:
+**The engine is a pure library.** `src/lib/domain/**` imports nothing from `$app`, `$env`,
+`node:fs` or Svelte. That's why the *same function* runs server-side on save and in your
+browser for the live preview — no duplicated logic, no round-trip between keystrokes.
 
-| Srf säger | Vi gör | Varför |
-|---|---|---|
-| Sätt inte personnummer på specifikationen | Vi visar det | Anställda förväntar sig det |
-| Semestersaldon hör hemma i en portal, inte på specifikationen | Vi visar dem | Ingen portal finns |
+**All money is integer öre.** `42350_00` is 42 350,00 kr. Never floats. Öresavrundning to
+whole kronor happens exactly once, on the final payable — round-half-up per
+[lag (1970:1029)](https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/lag-19701029-om-avrundning-av-vissa-oresbelopp_sfs-1970-1029/),
+not banker's rounding.
 
-## Arkitektur
+**Nothing that varies by law, collective agreement or year is a constant.** 0,43 %, 12 %,
+25 kr/mil, 31,42 % all live in `data/parametrar/{year}.json`. A kollektivavtal that lifts
+semestertillägg to 0,8 % is a different value in a file, not a code change.
 
-**Motorn är ett rent bibliotek.** `src/lib/domain/**` importerar ingenting från `$app`, `$env`,
-`node:fs` eller Svelte. Därför kan exakt samma funktion köra på servern vid sparning och i
-webbläsaren för direktförhandsvisning — ingen dubblerad logik, ingen väntan på nätverket.
+**Tax logic is declarative.** A löneart carries flags — `kontantunderlag`,
+`formansunderlag`, `reducerarFormansvarde`, `engangsskatt`, `schablon`. The engine reads
+flags and contains not one `if (kod === 4321)`. Bilförmån, bruttolöneavdrag and
+milersättning are data, not code.
 
-**Alla pengar är heltal öre.** `42350_00` = 42 350,00 kr. Öresavrundning till hel krona sker exakt
-en gång, på slutligt belopp att utbetala (lag 1970:1029, halvt uppåt — inte banker's rounding).
+## The förmån mechanic
 
-**Ingenting som varierar med lag, kollektivavtal eller år är en konstant.** 0,43 %, 12 %, 25 kr/mil,
-31,42 % — allt ligger i `data/parametrar/{år}.json`. Kollektivavtalspåslag (0,8 % / 13 %) är bara
-andra värden i den filen.
+This is the one implementations get wrong. A benefit value:
 
-**Hela skattelogiken är deklarativ.** En löneart bär flaggor (`kontantunderlag`, `formansunderlag`,
-`reducerarFormansvarde`, `engangsskatt`, …). Motorn läser flaggor och innehåller inte ett enda
-`if (kod === 4321)`. Bilförmån, bruttolöneavdrag och milersättning är flaggkombinationer, inte kod.
+1. is **added** to the taxable base,
+2. tax is computed on the **raised** base,
+3. and the **same value is deducted again** before payout.
 
-**En lönespecifikation äger sina egna siffror.** Ingenting är låst — allt går alltid att redigera.
-Men varje specifikation sparar sin egen ögonblicksbild av parametrar, företag, anställd och
-resultat. Att ändra en parameter eller fixa en motorbugg skriver därför aldrig i efterhand om en
-specifikation som redan skickats. Den ändras bara när någon ändrar den.
+The employee is taxed on it but receives no money. **Net cash effect is exactly zero** —
+only tax moves. Deducting the benefit without first adding it makes the employee pay for
+it in cash. That invariant is pinned by a property test over 200 generated cases:
 
-Ett undantag: **utseendet hämtas alltid från nuvarande företag.** Ögonblicksbilderna finns för att
-skydda siffror, och en logotyp är inte en siffra — laddar man upp en ska den hamna på
-specifikationerna, inte bara på framtida. Organisationsnummer och namn kommer däremot ur
-ögonblicksbilden: de är fakta om vem som betalade ut lönen just då.
+```ts
+expect(med.nettoOre).toBe(utan.nettoOre - skatteokning);
+```
 
-**Ackumulatorerna härleds ur strömmen, aldrig ur föregående utgående värde.** Det kedjar fel.
-Följden är att en rättad marsspecifikation gör april rätt av sig själv.
+The payslip therefore shows both **Underlag skatt** and **Underlag utbetalning**, the way
+Visma does — that split is what makes the mechanic legible to whoever receives it.
+
+**Nettolöneavdrag ≠ bruttolöneavdrag.** The first reduces the benefit value krona for
+krona. The second lowers gross pay and leaves the benefit untouched. Conflating them
+produces the wrong tax.
+
+## The tax tables
+
+Skatteverket's files sit committed under `src/lib/data/skattetabeller/`, one per year,
+with sha256 recorded and asserted in a test. Every payslip is stamped with the hash it was
+computed from.
+
+Two things the format spec doesn't tell you, settled against the file itself:
+
+- **Percent values are whole percent.** The range across the file is 26–61. Had 5,50 %
+  been encoded as `550`, values would be in the hundreds.
+- **The percent applies to the whole base**, not just the part above 80 000 kr. Proven by
+  continuity: 30 % of 80 001 = 24 000 against the previous row's 23 992 — an 8 kr step.
+  The excess-only reading would drop tax from 23 992 to nearly zero.
+
+Parsing is cross-validated row by row against Skatteverket's XLSX edition of the same
+table: **7 966 of 7 966 rows identical**.
+
+**Grundavdrag and jobbskatteavdrag are already baked into the tables.** Computing them
+separately double-counts. Precedence is jämkning → table lookup → 30 % fallback; jämkning
+*replaces* the table rather than adjusting it.
+
+The file is **fixed-width and must not be split on whitespace** — high-income rows run
+together with no separator:
+
+```
+30B29  79801  80000239922365920554211862774627746
+                   └────┴────┴────┴────┴────┴──── columns 1–6, 5 chars each
+```
+
+**A curiosity worth knowing:** the table is *not monotonic* at 80 000/80 001 kr. Table 33
+column 1 withholds 26 595 kr at 80 000 kr but 26 400,33 kr at 80 001 kr — one krona more
+in salary, 194,67 kr less in tax. That's Skatteverket's own behaviour, from rounding the
+rate to a whole percent. A test documents it rather than hiding it.
+
+## Layout
 
 ```
 src/lib/
-  domain/          ← rent. Ingen fs, ingen Svelte, ingen SvelteKit.
-    money.ts         öre, öresavrundning
-    berakna.ts       pipelinen — allt annat är ett steg den komponerar
-    skatt/           parser (fast kolumnbredd) + uppslag
-    format.ts        42 350,00 — egen, inte Intl (ICU byter avgränsare mellan versioner)
-    vy.ts            renderings-DTO
-  schema/          ← Zod. Delas mellan klient och server.
-  server/          ← enda stället med fs. Atomiska skrivningar.
+  domain/       ← pure. no fs, no Svelte, no SvelteKit.
+    money.ts      öre, öresavrundning
+    berakna.ts    the pipeline — every other module is a stage it composes
+    skatt/        fixed-width parser + lookup
+    semester.ts   semesterår clock, vintages, both rules
+    expandera.ts  macros: karensavdrag trio, schablon split, semestertillägg
+  schema/       ← Zod. shared client and server.
+  server/       ← the only place touching fs. atomic writes.
   components/lonespec/
-    Lonespecifikation.svelte   ← enda renderaren. Editor och utskrift delar den.
-data.example/      ← committad exempeldata (påhittad)
-data/              ← gitignorerad. Riktiga personuppgifter.
+    Lonespecifikation.svelte   ← the one renderer. editor preview and print share it.
+data.example/   ← committed demo data (fictional)
+data/           ← gitignored. real personal data.
 ```
 
-Utskriftsvyn är en **egen route-grupp `(utskrift)/` utan app-ram** — inte
-`@media print { .nav { display: none } }`. Att gömma en `position: fixed`-sidebar med utskrifts-CSS
-är hur man hamnar i att felsöka varför det läcker fyra millimeter marginal på sida två.
+The print view is its **own route group without app chrome**, not
+`@media print { .nav { display: none } }`. Hiding a `position: fixed` sidebar with print
+CSS is how you end up debugging a 4 mm gutter on page 2.
 
-## Skattetabellen
+## Payslips own their numbers
 
-Skatteverkets officiella tabell ligger committad i `src/lib/data/skattetabeller/`. Se README:n där
-för format, sha256 och de två formatfrågor som fick avgöras mot filen själv.
+Nothing is locked; every payslip stays editable. But each one stores a snapshot of the
+parameters, company, employee and result it was computed from. Changing a parameter or
+fixing an engine bug never retroactively rewrites a payslip you already sent — it changes
+only when *you* change it.
 
-Kort: **grundavdrag och jobbskatteavdrag ligger redan i tabellen** — räkna aldrig fram dem separat,
-det dubbelräknar. Filen har **fast kolumnbredd** och får inte delas på whitespace; höginkomstrader
-löper ihop utan avgränsare.
+One exception: **appearance always comes from the current company.** Snapshots protect
+numbers, and a logo isn't a number — upload one and it belongs on the payslips, not just
+future ones. Org.nr and name still come from the snapshot; those are facts about who paid.
 
-Turordning för skatten: **jämkning → tabelluppslag → 30 % schablon**. Jämkning *ersätter* tabellen,
-den justerar den inte.
+**Accumulators are folded from the stream, never from the previous payslip's closing
+value.** Chaining propagates errors. The upshot: correcting March makes April right by
+itself.
 
-En egenhet värd att känna till: tabellen är **inte monoton** vid 80 000/80 001 kr. Tabell 33
-kolumn 1 ger 26 595 kr i skatt vid 80 000 kr men 26 400,33 kr vid 80 001 kr. Det är Skatteverkets
-eget beteende, inte en bugg hos oss — procentsatsen är avrundad till hel procent.
+## ⚠️ `data/` must never leave the machine
 
-## Kommandon
+It holds personnummer, salaries and bank details. A payslip carrying sjuklön or fackavgift
+also carries health and union data — **sensitive personal data under GDPR Article 9**.
+
+`.gitignore` blocks it several ways over. `data.example/` is committed and contains only
+fabricated data and Sweden's canonical test personnummer, `19121212-1212`.
+
+[IMY](https://www.imy.se/verksamhet/dataskydd/vi-guidar-dig/lonespecifikationer-i-e-post/)
+and Srf agree that payslips should not be emailed, and that an employee **cannot consent
+to inadequate security**. If you distribute these, don't do it as a mail attachment.
+
+## Deviations from Srf, on purpose
+
+| Srf says | This does | Why |
+|---|---|---|
+| Don't put personnummer on the payslip | Shows it | Employees expect it. Make it optional if you disagree — Srf is right. |
+| Semester balances belong in a portal, they go stale | Shows them | There is no portal. |
+
+## Commands
 
 ```bash
-pnpm dev       # utvecklingsserver
-pnpm test      # motorn (node) + komponenter (chromium)
-pnpm check     # typkontroll
-pnpm seed      # data.example/ → data/ (rör inte befintlig data/)
+pnpm dev       # dev server
+pnpm test      # 189 tests — engine in node, components in chromium
+pnpm check     # typecheck
+pnpm seed      # data.example/ → data/ (never touches an existing data/)
 ```
 
-## Förmånsmekaniken
+## Not built
 
-Den brukar bli fel, så den är värd att förstå. Ett förmånsvärde:
+One company at a time. Procentregeln is computed but not enterable from the panel.
+Förskottssemester and final-settlement semesterersättning exist as lönearter without their
+own logic. No AGI export. Arbetsgivaravgifter are fixed at 31,42 % — the 2026 age
+reductions (youth 20,81 %, pensioners 10,21 %) aren't implemented, though it's only an
+optional info box that's off by default.
 
-1. **läggs till** skatteunderlaget,
-2. skatten räknas på det **höjda** underlaget,
-3. och **samma värde dras av igen** före utbetalning.
+## Stack
 
-Den anställda beskattas för förmånen men får inga pengar. Nettoeffekten på utbetalningen är exakt
-noll — bara skatten rör sig. Att bara dra av förmånen utan att först lägga till den låter den
-anställda betala förmånsvärdet kontant, och det är den vanligaste buggen i förmånshantering.
-Invarianten är låst med ett property-test över 200 genererade fall.
+SvelteKit 2 · Svelte 5 (runes) · Tailwind 4 · shadcn-svelte · Zod · Vitest · TypeScript
 
-Specifikationen visar därför både **Underlag skatt** och **Underlag utbetalning**, som Visma gör —
-det är det som gör mekaniken begriplig för mottagaren.
+## Licence
 
-**Nettolöneavdrag ≠ bruttolöneavdrag.** Ett nettolöneavdrag minskar förmånsvärdet krona för krona.
-Ett bruttolöneavdrag sänker bruttolönen men rör inte förmånsvärdet. Att blanda ihop dem ger fel
-skatt.
-
-## Status
-
-**Klart.** Skatteuppslag mot Skatteverkets tabell, jämkning, engångsskatt, öresavrundning,
-förmåner med netto- och bruttolöneavdrag, schablonuppdelning av mil och traktamente,
-karensavdragstrion, semester med sparade dagar och femårsgräns, ackumulatorer över månader,
-panelen med direktförhandsvisning, anställda, företag med logotyp, löneartsredigeraren, och
-utskrift till PDF. 177 tester.
-
-**Inte byggt.** Flera företag (ett i taget). Procentregeln räknas men matas inte in via panelen.
-Förskottssemester och semesterersättning vid slutlön finns som lönearter men utan egen logik.
-Ingen AGI-export. Arbetsgivaravgifternas åldersreducering (ungdomar 2026: 20,81 %, pensionärer
-10,21 %) är inte implementerad — avgiften räknas alltid på 31,42 %, och den är ändå bara en
-informationsruta.
+MIT
