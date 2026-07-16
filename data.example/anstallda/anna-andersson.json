@@ -1,0 +1,36 @@
+{
+	"schemaVersion": 1,
+	"id": "anna-andersson",
+	"anstallningsnummer": "1042",
+	"personnummer": "19121212-1212",
+	"fornamn": "Anna",
+	"efternamn": "Andersson",
+	"adress": {
+		"gata": "Vasagatan 8 B",
+		"postnummer": "113 26",
+		"ort": "Stockholm"
+	},
+	"epost": "anna.andersson@nordlysteknik.se",
+	"befattning": "Systemutvecklare",
+	"anstallningsdatum": "2021-08-16",
+	"slutdatum": null,
+	"lon": {
+		"typ": "manadslon",
+		"manadslonOre": 4500000,
+		"timlonOre": null,
+		"sysselsattningsgrad": 100,
+		"arbetstidPerVeckaTimmar": 40,
+		"arbetsdagarPerVecka": 5
+	},
+	"skatt": {
+		"tabell": 33,
+		"kolumn": 1,
+		"jamkningProcent": null,
+		"jamkningGiltigTom": null,
+		"extraSkatteavdragOre": null
+	},
+	"bank": {
+		"clearing": "8327",
+		"konto": "9 421 337-5"
+	}
+}

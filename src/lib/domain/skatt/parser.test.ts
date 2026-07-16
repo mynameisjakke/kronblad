@@ -27,7 +27,10 @@ describe('skattetabellsfilen 2026', () => {
 	});
 
 	it('har 7 966 rader om exakt 49 tecken', () => {
-		const rader = innehall.replace(/^﻿/, '').split('\n').filter((r) => r.length > 0);
+		const rader = innehall
+			.replace(/^﻿/, '')
+			.split('\n')
+			.filter((r: string) => r.length > 0);
 		expect(rader).toHaveLength(7966);
 		expect([...new Set(rader.map((r) => r.length))]).toEqual([49]);
 	});

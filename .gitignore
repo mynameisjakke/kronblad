@@ -24,3 +24,7 @@ vite.config.ts.timestamp-*
 
 # Löneunderlag. Innehåller personnummer och lönedata — får aldrig lämna maskinen.
 /data
+
+# Genererade lönespecifikationer och tillfälliga filer
+/*.pdf
+*.tmp.*

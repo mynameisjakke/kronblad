@@ -11,7 +11,8 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"test:unit": "vitest",
-		"test": "npm run test:unit -- --run"
+		"test": "npm run test:unit -- --run",
+		"seed": "node scripts/seed.js"
 	},
 	"devDependencies": {
 		"@fontsource-variable/inter": "^5.2.8",
@@ -21,6 +22,7 @@
 		"@sveltejs/kit": "^2.63.0",
 		"@sveltejs/vite-plugin-svelte": "^7.1.2",
 		"@tailwindcss/vite": "^4.3.0",
+		"@types/node": "^26.1.1",
 		"@vitest/browser-playwright": "^4.1.8",
 		"clsx": "^2.1.1",
 		"fast-check": "^4.9.0",

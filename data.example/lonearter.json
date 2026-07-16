@@ -1,0 +1,164 @@
+[
+	{
+		"kod": 10010,
+		"benamning": "Månadslön",
+		"grupp": "lon",
+		"aktiv": true,
+		"visning": { "visaAntal": false, "visaAPris": false, "visaDatumintervall": true, "enhet": "manad", "sortering": 10 },
+		"effekt": {
+			"kontantunderlag": true,
+			"formansunderlag": false,
+			"reducerarFormansvarde": false,
+			"engangsskatt": false,
+			"nettoutbetalning": false,
+			"schablon": null,
+			"arSkatt": false
+		},
+		"semesterpaverkan": { "semestergrundande": true, "rorligLonedel": false, "forbrukarDagar": null },
+		"standardAPrisOre": null
+	},
+	{
+		"kod": 10020,
+		"benamning": "Timlön",
+		"grupp": "lon",
+		"aktiv": true,
+		"visning": { "visaAntal": true, "visaAPris": true, "visaDatumintervall": true, "enhet": "tim", "sortering": 20 },
+		"effekt": {
+			"kontantunderlag": true,
+			"formansunderlag": false,
+			"reducerarFormansvarde": false,
+			"engangsskatt": false,
+			"nettoutbetalning": false,
+			"schablon": null,
+			"arSkatt": false
+		},
+		"semesterpaverkan": { "semestergrundande": true, "rorligLonedel": false, "forbrukarDagar": null },
+		"standardAPrisOre": null
+	},
+	{
+		"kod": 10110,
+		"benamning": "Övertid, enkel",
+		"grupp": "lon",
+		"aktiv": true,
+		"visning": { "visaAntal": true, "visaAPris": true, "visaDatumintervall": true, "enhet": "tim", "sortering": 110 },
+		"effekt": {
+			"kontantunderlag": true,
+			"formansunderlag": false,
+			"reducerarFormansvarde": false,
+			"engangsskatt": false,
+			"nettoutbetalning": false,
+			"schablon": null,
+			"arSkatt": false
+		},
+		"semesterpaverkan": { "semestergrundande": true, "rorligLonedel": true, "forbrukarDagar": null },
+		"standardAPrisOre": null
+	},
+	{
+		"kod": 10210,
+		"benamning": "OB-tillägg, kväll",
+		"grupp": "lon",
+		"aktiv": true,
+		"visning": { "visaAntal": true, "visaAPris": true, "visaDatumintervall": true, "enhet": "tim", "sortering": 210 },
+		"effekt": {
+			"kontantunderlag": true,
+			"formansunderlag": false,
+			"reducerarFormansvarde": false,
+			"engangsskatt": false,
+			"nettoutbetalning": false,
+			"schablon": null,
+			"arSkatt": false
+		},
+		"semesterpaverkan": { "semestergrundande": true, "rorligLonedel": true, "forbrukarDagar": null },
+		"standardAPrisOre": null
+	},
+	{
+		"kod": 10310,
+		"benamning": "Bonus",
+		"grupp": "lon",
+		"aktiv": true,
+		"visning": { "visaAntal": false, "visaAPris": false, "visaDatumintervall": false, "enhet": null, "sortering": 310 },
+		"effekt": {
+			"kontantunderlag": true,
+			"formansunderlag": false,
+			"reducerarFormansvarde": false,
+			"engangsskatt": true,
+			"nettoutbetalning": false,
+			"schablon": null,
+			"arSkatt": false
+		},
+		"semesterpaverkan": { "semestergrundande": true, "rorligLonedel": true, "forbrukarDagar": null },
+		"standardAPrisOre": null
+	},
+	{
+		"kod": 20010,
+		"benamning": "Bilförmån",
+		"grupp": "forman",
+		"aktiv": true,
+		"visning": { "visaAntal": false, "visaAPris": false, "visaDatumintervall": true, "enhet": null, "sortering": 10 },
+		"effekt": {
+			"kontantunderlag": false,
+			"formansunderlag": true,
+			"reducerarFormansvarde": false,
+			"engangsskatt": false,
+			"nettoutbetalning": false,
+			"schablon": null,
+			"arSkatt": false
+		},
+		"semesterpaverkan": { "semestergrundande": false, "rorligLonedel": false, "forbrukarDagar": null },
+		"standardAPrisOre": null
+	},
+	{
+		"kod": 20900,
+		"benamning": "Nettolöneavdrag förmån",
+		"grupp": "forman",
+		"aktiv": true,
+		"visning": { "visaAntal": false, "visaAPris": false, "visaDatumintervall": false, "enhet": null, "sortering": 900 },
+		"effekt": {
+			"kontantunderlag": false,
+			"formansunderlag": false,
+			"reducerarFormansvarde": true,
+			"engangsskatt": false,
+			"nettoutbetalning": false,
+			"schablon": null,
+			"arSkatt": false
+		},
+		"semesterpaverkan": { "semestergrundande": false, "rorligLonedel": false, "forbrukarDagar": null },
+		"standardAPrisOre": null
+	},
+	{
+		"kod": 50010,
+		"benamning": "Milersättning, egen bil",
+		"grupp": "kostnadsersattning",
+		"aktiv": true,
+		"visning": { "visaAntal": true, "visaAPris": true, "visaDatumintervall": true, "enhet": "mil", "sortering": 10 },
+		"effekt": {
+			"kontantunderlag": true,
+			"formansunderlag": false,
+			"reducerarFormansvarde": false,
+			"engangsskatt": false,
+			"nettoutbetalning": false,
+			"schablon": "mil_egen_bil",
+			"arSkatt": false
+		},
+		"semesterpaverkan": { "semestergrundande": false, "rorligLonedel": false, "forbrukarDagar": null },
+		"standardAPrisOre": 2500
+	},
+	{
+		"kod": 70010,
+		"benamning": "Utlägg",
+		"grupp": "nettolonehandelse",
+		"aktiv": true,
+		"visning": { "visaAntal": false, "visaAPris": false, "visaDatumintervall": false, "enhet": null, "sortering": 10 },
+		"effekt": {
+			"kontantunderlag": false,
+			"formansunderlag": false,
+			"reducerarFormansvarde": false,
+			"engangsskatt": false,
+			"nettoutbetalning": true,
+			"schablon": null,
+			"arSkatt": false
+		},
+		"semesterpaverkan": { "semestergrundande": false, "rorligLonedel": false, "forbrukarDagar": null },
+		"standardAPrisOre": null
+	}
+]

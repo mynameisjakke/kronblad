@@ -1,0 +1,40 @@
+{
+	"schemaVersion": 1,
+	"ar": 2026,
+	"skattetabellFil": "allmanna-tabeller-manad-2026.txt",
+	"schablonskattProcent": 30,
+	"arbetsgivaravgiftProcent": 31.42,
+	"engangsskattTrappa": [
+		{
+			"kolumn": 1,
+			"steg": [
+				{ "tomArslonOre": 2504100, "procent": 0 },
+				{ "tomArslonOre": 8280000, "procent": 10 },
+				{ "tomArslonOre": 19200000, "procent": 21 },
+				{ "tomArslonOre": 47760000, "procent": 26 },
+				{ "tomArslonOre": 66000000, "procent": 34 },
+				{ "tomArslonOre": null, "procent": 54 }
+			]
+		}
+	],
+	"ersattningar": {
+		"milOreEgenBil": 2500,
+		"milOreFormansbilDiesel": 1200,
+		"milOreFormansbilOvrigt": 950,
+		"traktamenteHelDagOre": 30000,
+		"traktamenteHalvDagOre": 15000,
+		"traktamenteNattOre": 15000
+	},
+	"semester": {
+		"standardDagarPerAr": 25,
+		"semestertillaggProcentAvManadslon": 0.43,
+		"rorligSemesterlonProcent": 12,
+		"sparadeTroskelDagar": 20,
+		"sparadeGiltighetAr": 5
+	},
+	"sjuklon": {
+		"sjuklonProcent": 80,
+		"karensavdragProcentAvVeckoSjuklon": 20,
+		"sjuklonPeriodDagar": 14
+	}
+}

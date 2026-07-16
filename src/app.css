@@ -127,3 +127,46 @@
 		@apply font-sans;
 	}
 }
+
+/* ── Utskrift ─────────────────────────────────────────────────────────────────
+   Lönespecifikationen skrivs ut på A4. Sidans geometri ägs av @page, inte av
+   komponenten — därför nollställer komponenten sin egen bredd i @media print.
+
+   Kvarstående begränsning: webbläsarens egna sidhuvuden och sidfötter (datum,
+   URL, "1 av 1") går inte att stänga av från CSS. Användaren kryssar ur
+   "Rubriker och sidfötter" en gång; Chrome minns valet. Utskriftsvyn säger det.
+   ------------------------------------------------------------------------- */
+@page {
+	size: A4 portrait;
+	margin: 14mm 14mm 12mm 14mm;
+}
+
+@media print {
+	html,
+	body {
+		background: #fff !important;
+		margin: 0;
+		/* pt, inte px: punkter är utskriftens enhet. */
+		font-size: 9.5pt;
+	}
+
+	/* Behåll accentfärg och logotyp — webbläsare sparar annars bläck som förval. */
+	.lonespec,
+	.lonespec * {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	/* Upprepa kolumnrubrikerna på sida två. */
+	thead {
+		display: table-header-group;
+	}
+	tfoot {
+		display: table-footer-group;
+	}
+
+	/* Firefox skriver ut länkmålet efter länktexten som förval. */
+	a[href]::after {
+		content: none;
+	}
+}

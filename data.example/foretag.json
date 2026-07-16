@@ -1,0 +1,19 @@
+{
+	"schemaVersion": 1,
+	"organisationsnummer": "556677-8899",
+	"namn": "Nordlys Teknik AB",
+	"adress": {
+		"gata": "Storgatan 12",
+		"postnummer": "111 51",
+		"ort": "Stockholm"
+	},
+	"kontakt": {
+		"epost": "lon@nordlysteknik.se",
+		"telefon": "08-123 45 67"
+	},
+	"branding": {
+		"logoFil": null,
+		"accentFarg": "#1f4d3d"
+	},
+	"visaArbetsgivarkostnad": false
+}
