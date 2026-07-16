@@ -47,9 +47,14 @@ export const Parametrar = z.object({
 		 *
 		 * `helt eldriven` 9,50 kr/mil. `övrigt` 12,00 kr/mil och rymmer diesel, bensin, etanol och
 		 * laddhybrid. Fällan: 9,50 finns kvar som siffra men betyder numera el, inte bensin.
+		 *
+		 * `.default(null)` och inte bara `.nullable()`: varje sparad lönespecifikation bär en
+		 * ögonblicksbild av parametrarna, och ett fält som läggs till eller byter namn i efterhand
+		 * gör annars alla gamla specifikationer oläsbara. Ögonblicksbilderna finns för att gamla
+		 * siffror ska gå att läsa — då får schemat inte vara det som hindrar det.
 		 */
-		milOreFormansbilEldriven: Ore.nullable(),
-		milOreFormansbilOvrigt: Ore.nullable(),
+		milOreFormansbilEldriven: Ore.nullable().default(null),
+		milOreFormansbilOvrigt: Ore.nullable().default(null),
 		/**
 		 * Traktamente. 290/145/145 kr 2024–2025, 300/150/150 kr från 2026.
 		 * Kräver övernattning utanför den vanliga orten.
