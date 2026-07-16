@@ -9,8 +9,17 @@ pnpm seed          # kopierar data.example/ → data/
 pnpm dev
 ```
 
-Öppna <http://localhost:5173/lonespec/anna-andersson/2026-01/utskrift>, tryck ⌘P, välj **Spara som
-PDF**.
+Öppna <http://localhost:5173>. Välj en anställd och en period, fyll i lönerader, se
+förhandsvisningen räkna om medan du skriver, och tryck **Generera lönespecifikation** → ⌘P →
+**Spara som PDF**.
+
+| Sida | |
+|---|---|
+| `/` | Anställda och deras perioder. Här skapar du nya anställda. |
+| `/anstallda/ny` | Ny anställd — lön, skattetabell, semesterregel, ingående saldon. |
+| `/lonespec/{anställd}/{period}` | Panelen: fyll i till vänster, förhandsvisning till höger. |
+| `/foretag` | Företagsuppgifter, logotyp, accentfärg. |
+| `/lonearter` | Löneartsplanen och flaggorna som styr skattelogiken. |
 
 > **Kryssa ur "Rubriker och sidfötter"** i utskriftsdialogen första gången. Webbläsaren lägger
 > annars på datum och URL överst på sidan, och det går inte att stänga av från CSS. Chrome minns
@@ -64,6 +73,14 @@ Men varje specifikation sparar sin egen ögonblicksbild av parametrar, företag,
 resultat. Att ändra en parameter eller fixa en motorbugg skriver därför aldrig i efterhand om en
 specifikation som redan skickats. Den ändras bara när någon ändrar den.
 
+Ett undantag: **utseendet hämtas alltid från nuvarande företag.** Ögonblicksbilderna finns för att
+skydda siffror, och en logotyp är inte en siffra — laddar man upp en ska den hamna på
+specifikationerna, inte bara på framtida. Organisationsnummer och namn kommer däremot ur
+ögonblicksbilden: de är fakta om vem som betalade ut lönen just då.
+
+**Ackumulatorerna härleds ur strömmen, aldrig ur föregående utgående värde.** Det kedjar fel.
+Följden är att en rättad marsspecifikation gör april rätt av sig själv.
+
 ```
 src/lib/
   domain/          ← rent. Ingen fs, ingen Svelte, ingen SvelteKit.
@@ -109,11 +126,36 @@ pnpm check     # typkontroll
 pnpm seed      # data.example/ → data/ (rör inte befintlig data/)
 ```
 
+## Förmånsmekaniken
+
+Den brukar bli fel, så den är värd att förstå. Ett förmånsvärde:
+
+1. **läggs till** skatteunderlaget,
+2. skatten räknas på det **höjda** underlaget,
+3. och **samma värde dras av igen** före utbetalning.
+
+Den anställda beskattas för förmånen men får inga pengar. Nettoeffekten på utbetalningen är exakt
+noll — bara skatten rör sig. Att bara dra av förmånen utan att först lägga till den låter den
+anställda betala förmånsvärdet kontant, och det är den vanligaste buggen i förmånshantering.
+Invarianten är låst med ett property-test över 200 genererade fall.
+
+Specifikationen visar därför både **Underlag skatt** och **Underlag utbetalning**, som Visma gör —
+det är det som gör mekaniken begriplig för mottagaren.
+
+**Nettolöneavdrag ≠ bruttolöneavdrag.** Ett nettolöneavdrag minskar förmånsvärdet krona för krona.
+Ett bruttolöneavdrag sänker bruttolönen men rör inte förmånsvärdet. Att blanda ihop dem ger fel
+skatt.
+
 ## Status
 
-Klart: skatteuppslag mot Skatteverkets tabell, öresavrundning, förmånsmekaniken, engångsskatt,
-rendering och utskrift till PDF.
+**Klart.** Skatteuppslag mot Skatteverkets tabell, jämkning, engångsskatt, öresavrundning,
+förmåner med netto- och bruttolöneavdrag, schablonuppdelning av mil och traktamente,
+karensavdragstrion, semester med sparade dagar och femårsgräns, ackumulatorer över månader,
+panelen med direktförhandsvisning, anställda, företag med logotyp, löneartsredigeraren, och
+utskrift till PDF. 177 tester.
 
-Kvar: editorn med direktförhandsvisning och persistens (fas 2), löneartsredigeraren (fas 3),
-ackumulatorer över månader (fas 4), semester och sjuklön inkl. karensavdragstrion (fas 5),
-schablonuppdelning för mil och traktamente samt logotypuppladdning (fas 6).
+**Inte byggt.** Flera företag (ett i taget). Procentregeln räknas men matas inte in via panelen.
+Förskottssemester och semesterersättning vid slutlön finns som lönearter men utan egen logik.
+Ingen AGI-export. Arbetsgivaravgifternas åldersreducering (ungdomar 2026: 20,81 %, pensionärer
+10,21 %) är inte implementerad — avgiften räknas alltid på 31,42 %, och den är ändå bara en
+informationsruta.

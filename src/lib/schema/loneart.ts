@@ -44,6 +44,7 @@ export const Schablon = z.enum([
 	'traktamente_halv',
 	'traktamente_natt'
 ]);
+export type Schablon = z.infer<typeof Schablon>;
 
 /**
  * Vad löneartens belopp gör med underlagen.
@@ -76,6 +77,17 @@ export const Loneeffekt = z.object({
 	arSkatt: z.boolean()
 });
 
+/**
+ * Rader som vecklar ut sig till flera.
+ *
+ * `karensavdrag`: en inmatad sjukperiod → sjukavdrag −100 %, sjuklön +80 %, karensavdrag −20 %
+ * av en genomsnittlig veckas sjuklön. Tre rader, för att det är så en anställd kan räkna efter.
+ *
+ * `semestertillagg`: antal betalda dagar → tillägg per dag ur månadslönen.
+ */
+export const Makro = z.enum(['karensavdrag', 'semestertillagg']);
+export type Makro = z.infer<typeof Makro>;
+
 export const Semesterpaverkan = z.object({
 	semestergrundande: z.boolean(),
 	/** Rörlig lönedel — underlag för procentregelns 12 % (13 % enligt vissa kollektivavtal). */
@@ -99,6 +111,8 @@ export const Loneart = z.object({
 	}),
 	effekt: Loneeffekt,
 	semesterpaverkan: Semesterpaverkan,
+	/** Vecklar raden ut sig till flera? Se `domain/expandera.ts`. */
+	makro: Makro.nullable().default(null),
 	standardAPrisOre: Ore.nullable()
 });
 

@@ -6,6 +6,8 @@
 	import { Button } from '$lib/components/ui/button';
 	import IconPlus from '@tabler/icons-svelte/icons/plus';
 	import IconArrowRight from '@tabler/icons-svelte/icons/arrow-right';
+	import IconUserPlus from '@tabler/icons-svelte/icons/user-plus';
+	import IconSettings from '@tabler/icons-svelte/icons/settings';
 
 	let { data } = $props();
 </script>
@@ -13,17 +15,24 @@
 <svelte:head><title>Anställda · Lönespecifikation</title></svelte:head>
 
 <main class="mx-auto max-w-[1600px] px-6 py-8">
-	<div class="mb-6">
-		<h1 class="text-xl font-semibold tracking-tight">Anställda</h1>
-		<p class="text-sm text-muted-foreground">
-			Välj en period för att fylla i och generera en lönespecifikation.
-		</p>
+	<div class="mb-6 flex items-end justify-between gap-4">
+		<div>
+			<h1 class="text-xl font-semibold tracking-tight">Anställda</h1>
+			<p class="text-sm text-muted-foreground">
+				Välj en period för att fylla i och generera en lönespecifikation.
+			</p>
+		</div>
+		<Button href="/anstallda/ny" variant="secondary">
+			<IconUserPlus size={15} />
+			Ny anställd
+		</Button>
 	</div>
 
 	{#if data.rader.length === 0}
 		<Card.Root>
-			<Card.Content class="py-12 text-center text-sm text-muted-foreground">
-				Inga anställda upplagda. Kör <code class="text-foreground">pnpm seed</code> för exempeldata.
+			<Card.Content class="flex flex-col items-center gap-3 py-12 text-center">
+				<p class="text-sm text-muted-foreground">Inga anställda upplagda än.</p>
+				<Button href="/anstallda/ny"><IconUserPlus size={15} /> Lägg till den första</Button>
 			</Card.Content>
 		</Card.Root>
 	{/if}
@@ -40,10 +49,15 @@
 							{#if anstalld.skatt.tabell}· tabell {anstalld.skatt.tabell}, kolumn {anstalld.skatt.kolumn}{/if}
 						</Card.Description>
 					</div>
-					<Button href="/lonespec/{anstalld.id}/{data.nuPeriod}" size="sm">
-						<IconPlus size={15} />
-						{formateraPeriod(data.nuPeriod)}
-					</Button>
+					<div class="flex shrink-0 items-center gap-2">
+						<Button href="/anstallda/{anstalld.id}" variant="ghost" size="icon" class="size-8 text-muted-foreground" aria-label="Redigera {heltNamn(anstalld)}">
+							<IconSettings size={15} />
+						</Button>
+						<Button href="/lonespec/{anstalld.id}/{data.nuPeriod}" size="sm">
+							<IconPlus size={15} />
+							{formateraPeriod(data.nuPeriod)}
+						</Button>
+					</div>
 				</Card.Header>
 
 				{#if perioder.length > 0}

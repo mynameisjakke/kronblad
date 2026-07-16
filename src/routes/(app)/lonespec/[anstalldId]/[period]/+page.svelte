@@ -273,29 +273,46 @@
 								<KronorInput bind:value={rad.aPrisOre} />
 							</div>
 						{/if}
-						<div class="grid gap-1 {loneart?.visning.visaAntal ? '' : 'col-span-3'}">
-							<Label class="text-[10px] text-muted-foreground">
-								Belopp{rad.beloppLast ? '' : ' (beräknas)'}
-							</Label>
-							{#if rad.beloppLast}
-								<KronorInput bind:value={rad.beloppOre as number} />
-							{:else}
-								<!-- Räknas ur antal × à-pris. Skrivskyddat så att de två inte kan säga emot varandra. -->
-								<div
-									class="flex h-9 items-center justify-end rounded-md border border-transparent bg-muted px-3 text-sm tabular-nums text-muted-foreground"
-								>
-									{berakning.resultat?.rader.find((r) => r.rad.id === rad.id)?.rad.beloppOre !==
-									undefined
-										? formateraKronor(
-												berakning.resultat.rader.find((r) => r.rad.id === rad.id)!.rad.beloppOre
-											)
-										: '—'}
-								</div>
-							{/if}
-						</div>
+						<!--
+							Makrorader har inget belopp att mata in — de vecklar ut sig till flera rader som
+							motorn räknar fram. Ett fält som ändå visas skulle vara en lögn.
+						-->
+						{#if !loneart?.makro}
+							<div class="grid gap-1 {loneart?.visning.visaAntal ? '' : 'col-span-3'}">
+								<Label class="text-[10px] text-muted-foreground">
+									Belopp{rad.beloppLast ? '' : ' (beräknas)'}
+								</Label>
+								{#if rad.beloppLast}
+									<KronorInput bind:value={rad.beloppOre as number} />
+								{:else}
+									{@const beraknad = berakning.resultat?.rader.find((r) => r.rad.id === rad.id)}
+									<!-- Räknas ur antal × à-pris. Skrivskyddat så att de två inte kan säga emot varandra. -->
+									<div
+										class="flex h-9 items-center justify-end rounded-md border border-transparent bg-muted px-3 text-sm tabular-nums text-muted-foreground"
+									>
+										{beraknad ? formateraKronor(beraknad.rad.beloppOre) : '—'}
+									</div>
+								{/if}
+							</div>
+						{/if}
 					</div>
 
-					{#if loneart?.visning.visaAntal && loneart?.visning.visaAPris}
+					{#if loneart?.makro}
+						{@const genererade = berakning.resultat?.rader.filter((r) => r.rad.genereradAv === rad.id) ?? []}
+						{#if genererade.length > 0}
+							<div class="mt-2 rounded-md bg-muted/50 px-2 py-1.5">
+								<div class="mb-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+									Ger {genererade.length} rader
+								</div>
+								{#each genererade as g (g.rad.id)}
+									<div class="flex justify-between gap-2 text-xs">
+										<span class="text-muted-foreground">{g.rad.benamning}</span>
+										<span class="tabular-nums">{formateraKronor(g.rad.beloppOre)}</span>
+									</div>
+								{/each}
+							</div>
+						{/if}
+					{:else if loneart?.visning.visaAntal && loneart?.visning.visaAPris}
 						<label class="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
 							<input type="checkbox" bind:checked={rad.beloppLast} class="accent-primary" />
 							Skriv beloppet för hand i stället för antal × à-pris

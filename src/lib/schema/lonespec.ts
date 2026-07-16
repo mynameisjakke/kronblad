@@ -3,6 +3,7 @@ import { Anstalld } from './anstalld';
 import { Foretag } from './foretag';
 import { LoneartGrupp } from './loneart';
 import { Parametrar } from './parametrar';
+import { SemesterSaldo } from './semester';
 import { IsoDatum, Ore, Period, Procent, Skattekolumn, Skattetabellnummer } from './primitives';
 
 export const Lonerad = z.object({
@@ -78,10 +79,21 @@ export const Varning = z.object({
 });
 export type Varning = z.infer<typeof Varning>;
 
+export const Semesterresultat = z.object({
+	ingaende: SemesterSaldo,
+	utgaende: SemesterSaldo,
+	/** Dagar uttagna i den här perioden, per sort. Viks ihop av senare perioder. */
+	uttag: z.object({ betald: z.number(), obetald: z.number(), sparad: z.number() }),
+	/** Årgångar vars femårsfrist gick ut den här perioden. Visas som varning, inte tyst. */
+	forfallnaDagar: z.number()
+});
+export type Semesterresultat = z.infer<typeof Semesterresultat>;
+
 export const BeraknatResultat = z.object({
 	rader: z.array(BeraknadRad),
 	underlag: Underlag,
 	skatt: Skatteresultat,
+	semester: Semesterresultat,
 	/** Före öresavrundning. */
 	nettoOre: Ore,
 	avrundningOre: Ore,

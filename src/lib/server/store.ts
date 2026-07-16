@@ -8,13 +8,18 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { env } from '$env/dynamic/private';
 import type { z } from 'zod';
 
-/** Tester pekar om den här till en tmpdir. */
-export const DATA_DIR = resolve(env.DATA_DIR ?? 'data');
+/**
+ * Var lönedatan bor. Läses vid varje anrop, inte en gång vid modulladdning: tester pekar om
+ * DATA_DIR till en tmpdir, och en konstant som fryses vid import går inte att peka om.
+ *
+ * `process.env` och inte `$env/dynamic/private`: den senare tar en ögonblicksbild vid import och
+ * ser aldrig ett värde som sätts efteråt.
+ */
+export const dataKatalog = () => resolve(process.env.DATA_DIR ?? 'data');
 
-const absolut = (relativ: string) => resolve(DATA_DIR, relativ);
+const absolut = (relativ: string) => resolve(dataKatalog(), relativ);
 
 /** En löftekedja per sökväg. En användare, men två flikar är ett verkligt scenario. */
 const las = new Map<string, Promise<unknown>>();
@@ -53,6 +58,27 @@ export async function lasFil<T>(relativ: string, schema: z.ZodType<T>): Promise<
 	const resultat = schema.safeParse(JSON.parse(text));
 	if (!resultat.success) throw new DataValideringsError(relativ, resultat.error);
 	return resultat.data;
+}
+
+/** Binärfiler (logotypen). Samma atomiska skrivning, ingen schemavalidering att göra. */
+export async function skrivBinar(relativ: string, data: Buffer): Promise<void> {
+	const mal = absolut(relativ);
+	await medLas(mal, async () => {
+		await mkdir(dirname(mal), { recursive: true });
+		const temp = `${mal}.${randomUUID()}.tmp`;
+		await writeFile(temp, data);
+		await rename(temp, mal);
+	});
+}
+
+/** `null` när filen inte finns. Används för att servera logotypen ur data/. */
+export async function lasBinar(relativ: string): Promise<Buffer | null> {
+	try {
+		return await readFile(absolut(relativ));
+	} catch (e) {
+		if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+		throw e;
+	}
 }
 
 export async function skrivFil<T>(relativ: string, schema: z.ZodType<T>, varde: T): Promise<void> {

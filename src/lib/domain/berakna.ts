@@ -24,7 +24,20 @@ import type { Kolumn, SkattetabellIndex } from './skatt/parser';
 import { slaUppSkatt } from './skatt/uppslag';
 import { GRUPPORDNING } from '../schema/loneart';
 import {
-	avrundaTillOre,
+	delaSchablon,
+	karensavdragsrader,
+	raknaBelopp,
+	semestertillaggsrad
+} from './expandera';
+import {
+	semesterarFor,
+	semesterparametrar,
+	beraknaSemestersaldo,
+	rensaForfallnaSparade,
+	type Semesterparametrar
+} from './semester';
+import { tomtSemestersaldo, type SemesterSaldo } from '../schema/semester';
+import {
 	golvaTillHelKrona,
 	mulProcent,
 	oresavrundning,
@@ -56,16 +69,29 @@ export class OkandLoneartError extends Error {
 
 // ── (1) expandera ────────────────────────────────────────────────────────────────────────────
 /**
- * Räknar fram belopp ur antal × à-pris.
+ * Räknar fram belopp och vecklar ut makrorader.
  *
- * Makrona (karensavdragstrion, schablonuppdelning av mil och traktamente, semestertillägg) läggs
- * till i senare faser och hakar i här.
+ * En rad in kan bli tre ut (karensavdrag) eller två (schablon över gränsen). Mellanleden skrivs
+ * ut i stället för att gömmas — det är så en anställd kan kontrollräkna sin lön.
  */
-export function expandera(rader: readonly Lonerad[]): Lonerad[] {
-	return rader.map((rad) => {
-		if (rad.beloppLast) return rad;
-		if (rad.antal === null || rad.aPrisOre === null) return rad;
-		return { ...rad, beloppOre: avrundaTillOre(rad.antal * rad.aPrisOre) };
+export function expandera(
+	rader: readonly Lonerad[],
+	loneartsplan: ReadonlyMap<number, Loneart>,
+	anstalld: Anstalld,
+	parametrar: Parametrar,
+	semesterP: Semesterparametrar
+): Lonerad[] {
+	return rader.flatMap((rad) => {
+		const loneart = loneartsplan.get(rad.loneartKod);
+		if (!loneart) return [rad]; // klassificera() kastar strax; låt felet komma därifrån.
+
+		if (loneart.makro === 'karensavdrag') return karensavdragsrader(rad, anstalld, parametrar);
+		if (loneart.makro === 'semestertillagg') {
+			return [semestertillaggsrad(rad, anstalld, semesterP.semestertillaggProcent)];
+		}
+		if (loneart.effekt.schablon) return delaSchablon(raknaBelopp(rad), loneart, parametrar);
+
+		return [raknaBelopp(rad)];
 	});
 }
 
@@ -100,8 +126,16 @@ export function beraknaUnderlag(rader: readonly KlassadRad[]): Underlag {
 	// Ett nettolöneavdrag kan nolla en förmån men aldrig göra den negativ.
 	const formansbruttoOre = Math.max(0, formanerOre - Math.abs(nettoloneavdragOre));
 
-	const skattefriaErsattningarOre = summaDar((r) => r.loneart.effekt.schablon !== null);
-	const nettohandelserOre = summaDar((r) => r.loneart.effekt.nettoutbetalning);
+	// Skattefria ersättningar och nettolönehändelser gör samma sak ekonomiskt: de betalas ut utan
+	// att röra något skatteunderlag. Skillnaden är vilken rad de hamnar på, så gruppen — inte
+	// flaggan — avgör vilken hink de räknas i.
+	const utbetalasUtanSkatt = (r: KlassadRad) => r.loneart.effekt.nettoutbetalning;
+	const skattefriaErsattningarOre = summaDar(
+		(r) => utbetalasUtanSkatt(r) && r.loneart.grupp === 'kostnadsersattning'
+	);
+	const nettohandelserOre = summaDar(
+		(r) => utbetalasUtanSkatt(r) && r.loneart.grupp !== 'kostnadsersattning'
+	);
 
 	// Skatteunderlaget anges i hela kronor.
 	const underlagSkattOre = golvaTillHelKrona(kontantbruttoOre + formansbruttoOre);
@@ -113,8 +147,8 @@ export function beraknaUnderlag(rader: readonly KlassadRad[]): Underlag {
 		skattefriaErsattningarOre,
 		nettohandelserOre,
 		underlagSkattOre,
-		// Fylls i av beraknaNetto — hålls ihop här för att typen ska vara en enda sanning.
-		underlagUtbetalningOre: 0
+		// Innehåller förmånen, som sedan dras av i beraknaNetto. Se kommentaren där.
+		underlagUtbetalningOre: kontantbruttoOre + engangsUnderlagOre + formansbruttoOre
 	};
 }
 
@@ -180,13 +214,19 @@ export function beraknaSkatt(
 
 // ── (5) beraknaNetto ─────────────────────────────────────────────────────────────────────────
 /**
- * Förmånen dras av igen här. Den anställda beskattas för den men får inga pengar — nettoeffekten
- * på utbetalningen är exakt noll, bara skatten rör sig.
+ * Utbetalningen, före öresavrundning.
+ *
+ * Förmånen läggs till och dras av igen. Det ser onödigt ut men är hela poängen: `underlagUtbetalning`
+ * innehåller förmånen, så att specifikationen kan visa "du beskattades för 48 000" och sedan räkna
+ * bort de 3 000 du inte fick i pengar. De två posterna tar ut varandra exakt, och kvar blir bara
+ * skatteeffekten — vilket är precis vad en förmån ska göra.
+ *
+ * Att bara dra av förmånen utan att först lägga till den vore att låta den anställda betala
+ * förmånsvärdet kontant. Det är den vanligaste buggen i förmånshantering.
  */
 export function beraknaNetto(underlag: Underlag, skatt: Skatteresultat): Ore {
 	return (
-		underlag.kontantbruttoOre +
-		underlag.engangsUnderlagOre -
+		underlag.underlagUtbetalningOre -
 		skatt.totalOre -
 		underlag.formansbruttoOre +
 		underlag.skattefriaErsattningarOre +
@@ -208,29 +248,92 @@ const tomtSnapshot = (kalenderar: number, tomPeriod: string): AckumulatorSnapsho
 });
 
 /**
- * Viker ihop tidigare specifikationer för samma kalenderår.
+ * Viker ihop ingående balanser och tidigare specifikationer för samma kalenderår.
  *
  * Läser aldrig föregående specifikations utgående värde för att räkna fram det här — det kedjar
- * fel. Ackumulatorn härleds alltid ur strömmen.
+ * fel. Ackumulatorn härleds alltid ur strömmen. Följden är att en rättad marsspecifikation
+ * automatiskt gör april rätt.
  */
 export function beraknaIngaendeAckumulator(
 	period: string,
-	historik: readonly Lonespec[]
+	historik: readonly Lonespec[],
+	anstalld: Anstalld
 ): AckumulatorSnapshot {
 	const ar = arAv(period);
 	const tidigare = historik.filter((l) => arAv(l.period) === ar && l.period < period);
 
+	// Vad som gällde innan systemet tog över. Utan detta blir alla mitt-i-året-starter fel.
+	const ingaende = anstalld.ingaendeBalanser.kalenderar.find((k) => k.ar === ar);
+	const start: AckumulatorSnapshot = ingaende
+		? { ...tomtSnapshot(ar, period), ...ingaende, kalenderar: ar, tomPeriod: period }
+		: tomtSnapshot(ar, period);
+
 	return tidigare.reduce<AckumulatorSnapshot>(
 		(ack, l) => ({
 			...ack,
-			bruttolonOre: ack.bruttolonOre + l.resultat.underlag.kontantbruttoOre + l.resultat.underlag.engangsUnderlagOre,
+			bruttolonOre:
+				ack.bruttolonOre + l.resultat.underlag.kontantbruttoOre + l.resultat.underlag.engangsUnderlagOre,
 			formanerOre: ack.formanerOre + l.resultat.underlag.formansbruttoOre,
 			avdragenSkattOre: ack.avdragenSkattOre + l.resultat.skatt.totalOre,
 			nettolonOre: ack.nettolonOre + l.resultat.attUtbetalaOre,
-			skattefriaErsattningarOre: ack.skattefriaErsattningarOre + l.resultat.underlag.skattefriaErsattningarOre
+			skattefriaErsattningarOre:
+				ack.skattefriaErsattningarOre + l.resultat.underlag.skattefriaErsattningarOre
 		}),
-		tomtSnapshot(ar, period)
+		start
 	);
+}
+
+// ── semester ─────────────────────────────────────────────────────────────────────────────────
+/**
+ * Uttagna dagar per sort. Nycklas på RADENS datum, inte specifikationens period: semester uttagen
+ * i mars hör till semesteråret 2025/2026 även när den syns på aprilspecifikationen.
+ */
+export function uttagnaDagar(
+	rader: readonly KlassadRad[],
+	semesterar: string
+): { betald: number; obetald: number; sparad: number } {
+	const uttag = { betald: 0, obetald: 0, sparad: 0 };
+	for (const { rad, loneart } of rader) {
+		const sort = loneart.semesterpaverkan.forbrukarDagar;
+		if (!sort) continue;
+		const datum = rad.fromDatum;
+		if (datum && semesterarFor(datum) !== semesterar) continue;
+		uttag[sort] += rad.antal ?? 0;
+	}
+	return uttag;
+}
+
+/** Ingående saldo: den anställdas öppningsbalans minus allt som tagits ut i tidigare perioder. */
+export function beraknaIngaendeSemester(
+	semesterar: string,
+	historik: readonly Lonespec[],
+	period: string,
+	anstalld: Anstalld
+): SemesterSaldo {
+	const start = anstalld.ingaendeBalanser.semester ?? tomtSemestersaldo(semesterar);
+	const tidigare = historik.filter((l) => l.period < period);
+
+	const uttag = tidigare.reduce(
+		(sum, l) => {
+			const u = l.resultat.semester?.uttag;
+			if (!u) return sum;
+			return {
+				betald: sum.betald + u.betald,
+				obetald: sum.obetald + u.obetald,
+				sparad: sum.sparad + u.sparad
+			};
+		},
+		{ betald: 0, obetald: 0, sparad: 0 }
+	);
+
+	const { kvar } = rensaForfallnaSparade(start.sparade, semesterar);
+	return {
+		...start,
+		semesterar,
+		sparade: kvar,
+		betaldaDagar: start.betaldaDagar - uttag.betald,
+		obetaldaDagar: start.obetaldaDagar - uttag.obetald
+	};
 }
 
 // ── (8) sortering ────────────────────────────────────────────────────────────────────────────
@@ -239,18 +342,20 @@ const GRUPPINDEX = new Map(GRUPPORDNING.map((g, i) => [g, i]));
 // ── pipeline ─────────────────────────────────────────────────────────────────────────────────
 export function beraknaLonespec(input: BeraknaInput): BeraknatResultat {
 	const varningar: Varning[] = [];
+	const semesterP = semesterparametrar(input.anstalld, input.parametrar);
 
-	const expanderade = expandera(input.lonespec.rader);
+	const expanderade = expandera(
+		input.lonespec.rader,
+		input.loneartsplan,
+		input.anstalld,
+		input.parametrar,
+		semesterP
+	);
 	const klassade = klassificera(expanderade, input.loneartsplan);
 
-	const underlagBas = beraknaUnderlag(klassade);
-	const skatt = beraknaSkatt(underlagBas, input);
-	const nettoOre = beraknaNetto(underlagBas, skatt);
-
-	const underlag: Underlag = {
-		...underlagBas,
-		underlagUtbetalningOre: underlagBas.kontantbruttoOre + underlagBas.engangsUnderlagOre
-	};
+	const underlag = beraknaUnderlag(klassade);
+	const skatt = beraknaSkatt(underlag, input);
+	const nettoOre = beraknaNetto(underlag, skatt);
 
 	const avrundningOre = oresavrundningsdifferens(nettoOre);
 	const attUtbetalaOre = oresavrundning(nettoOre);
@@ -268,7 +373,7 @@ export function beraknaLonespec(input: BeraknaInput): BeraknatResultat {
 		});
 	}
 
-	const ingaende = beraknaIngaendeAckumulator(input.lonespec.period, input.historik);
+	const ingaende = beraknaIngaendeAckumulator(input.lonespec.period, input.historik, input.anstalld);
 	const bruttoDennaPeriod = underlag.kontantbruttoOre + underlag.engangsUnderlagOre;
 	const utgaende: AckumulatorSnapshot = {
 		...ingaende,
@@ -278,6 +383,51 @@ export function beraknaLonespec(input: BeraknaInput): BeraknatResultat {
 		nettolonOre: ingaende.nettolonOre + attUtbetalaOre,
 		skattefriaErsattningarOre: ingaende.skattefriaErsattningarOre + underlag.skattefriaErsattningarOre
 	};
+
+	// ── semester ──
+	// Semesteråret följer specifikationens period; enskilda rader kan höra till ett annat och
+	// filtreras i uttagnaDagar().
+	const semesterar = semesterarFor(`${input.lonespec.period}-01`);
+	const ingaendeSemester = beraknaIngaendeSemester(
+		semesterar,
+		input.historik,
+		input.lonespec.period,
+		input.anstalld
+	);
+	const uttag = uttagnaDagar(klassade, semesterar);
+	const { forfallna } = rensaForfallnaSparade(
+		input.anstalld.ingaendeBalanser.semester?.sparade ?? [],
+		semesterar
+	);
+	const forfallnaDagar = forfallna.reduce((n, s) => n + s.dagar, 0);
+	const utgaendeSemester = beraknaSemestersaldo(ingaendeSemester, uttag, semesterar);
+
+	if (forfallnaDagar > 0) {
+		varningar.push({
+			niva: 'varning',
+			text: `${forfallnaDagar} sparade semesterdagar har passerat femårsgränsen och förfallit.`
+		});
+	}
+	if (utgaendeSemester.betaldaDagar < 0) {
+		varningar.push({
+			niva: 'varning',
+			text: `Fler betalda semesterdagar är uttagna än intjänade (${utgaendeSemester.betaldaDagar}).`
+		});
+	}
+
+	// Sammalöneregeln är olämplig när rörliga delar är minst 10 % av lönen (semesterlagen 16 §).
+	// Motorn byter aldrig regel i tysthet — den säger till.
+	if (semesterP.regel === 'sammalone' && bruttoDennaPeriod > 0) {
+		const rorligt = summera(
+			klassade.filter((r) => r.loneart.semesterpaverkan.rorligLonedel).map((r) => r.rad.beloppOre)
+		);
+		if (rorligt / bruttoDennaPeriod >= 0.1) {
+			varningar.push({
+				niva: 'info',
+				text: `Rörliga lönedelar är ${Math.round((rorligt / bruttoDennaPeriod) * 100)} % av bruttolönen. Semesterlagen 16 § kan kräva procentregeln i stället för sammalöneregeln.`
+			});
+		}
+	}
 
 	// Arbetsgivaravgifter dras aldrig från den anställda. Visas bara som informationspost.
 	const avgiftsunderlag = bruttoDennaPeriod + underlag.formansbruttoOre;
@@ -303,6 +453,12 @@ export function beraknaLonespec(input: BeraknaInput): BeraknatResultat {
 		rader,
 		underlag,
 		skatt,
+		semester: {
+			ingaende: ingaendeSemester,
+			utgaende: utgaendeSemester,
+			uttag,
+			forfallnaDagar
+		},
 		nettoOre,
 		avrundningOre,
 		attUtbetalaOre,

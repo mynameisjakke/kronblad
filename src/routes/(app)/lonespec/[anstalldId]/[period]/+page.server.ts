@@ -1,5 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import { LonespecInput } from '$lib/schema/lonespec';
+import { beraknaOchSpara } from '$lib/server/lonespec';
 import { hamtaSkattetabell } from '$lib/server/skattetabell';
 import {
 	hamtaAnstalld,
@@ -7,8 +8,8 @@ import {
 	hamtaLonespec,
 	hamtaLoneartsplan,
 	hamtaParametrar,
-	nyLonespec,
-	sparaLonespec
+	listaPerioder,
+	nyLonespec
 } from '$lib/server/repo';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -16,14 +17,29 @@ export const load: PageServerLoad = async ({ params }) => {
 	const { anstalldId, period } = params;
 	if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) error(400, `Ogiltig period: ${period}`);
 
-	const [foretag, anstalld, loneartsplan, parametrar] = await Promise.all([
+	const [foretag, anstalld, loneartsplan, parametrar, sparad, perioder] = await Promise.all([
 		hamtaForetag(),
 		hamtaAnstalld(anstalldId),
 		hamtaLoneartsplan(),
-		hamtaParametrar(period.slice(0, 4))
+		hamtaParametrar(period.slice(0, 4)),
+		hamtaLonespec(anstalldId, period),
+		listaPerioder(anstalldId)
 	]);
 
-	const lonespec = (await hamtaLonespec(anstalldId, period)) ?? nyLonespec(anstalldId, period);
+	// Editorn redigerar indata. Resultatet på den sparade specifikationen är serverns ord.
+	const lonespec: LonespecInput = sparad
+		? {
+				schemaVersion: sparad.schemaVersion,
+				id: sparad.id,
+				anstalldId: sparad.anstalldId,
+				period: sparad.period,
+				utbetalningsdatum: sparad.utbetalningsdatum,
+				avserPeriodFran: sparad.avserPeriodFran,
+				avserPeriodTom: sparad.avserPeriodTom,
+				rader: sparad.rader,
+				skattInput: sparad.skattInput
+			}
+		: nyLonespec(anstalldId, period);
 
 	/**
 	 * Bara den anställdas egen tabell — 1 av 14, ca 10 kB — i stället för hela filen på 400 kB.
@@ -39,7 +55,9 @@ export const load: PageServerLoad = async ({ params }) => {
 		lonespec,
 		parametrar,
 		lonearter: [...loneartsplan.values()],
-		skattetabeller
+		skattetabeller,
+		finnsSparad: sparad !== null,
+		perioder
 	};
 };
 
@@ -59,7 +77,13 @@ export const actions: Actions = {
 			return fail(400, { message: 'Specifikationen hör inte till den här adressen' });
 		}
 
-		await sparaLonespec(spec);
-		return { sparad: true };
+		// Servern räknar om från grunden och litar aldrig på klientens siffror. Det som sparas är
+		// serverns resultat, tillsammans med de förutsättningar det räknades fram ur.
+		try {
+			await beraknaOchSpara(spec);
+			return { sparad: true };
+		} catch (e) {
+			return fail(400, { message: e instanceof Error ? e.message : 'Kunde inte beräkna' });
+		}
 	}
 };

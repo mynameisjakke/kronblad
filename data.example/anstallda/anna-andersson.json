@@ -32,5 +32,29 @@
 	"bank": {
 		"clearing": "8327",
 		"konto": "9 421 337-5"
+	},
+	"semester": {
+		"dagarPerAr": 25,
+		"regel": "sammalone",
+		"semestertillaggProcentOverride": null,
+		"rorligSemesterlonProcentOverride": null
+	},
+	"ingaendeBalanser": {
+		"galltFranOchMed": "2026-01-01",
+		"kalenderar": [],
+		"semester": {
+			"semesterar": "2025/2026",
+			"betaldaDagar": 25,
+			"obetaldaDagar": 0,
+			"forskottsDagar": 0,
+			"sparade": [
+				{
+					"intjanatSemesterar": "2023/2024",
+					"dagar": 3,
+					"forfallerEfterSemesterar": "2028/2029"
+				}
+			],
+			"semesterlonegrundandeRorligOre": 0
+		}
 	}
 }

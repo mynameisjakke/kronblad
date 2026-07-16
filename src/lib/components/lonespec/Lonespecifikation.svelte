@@ -21,6 +21,20 @@
 	const r = $derived(vy.resultat);
 	const ack = $derived(r.ackumulator.utgaende);
 	const bruttoPeriod = $derived(r.underlag.kontantbruttoOre + r.underlag.engangsUnderlagOre);
+
+	const sem = $derived(r.semester);
+	const sparadeDagar = $derived(sem.utgaende.sparade.reduce((n, s) => n + s.dagar, 0));
+	const uttagnaIPerioden = $derived(sem.uttag.betald + sem.uttag.obetald + sem.uttag.sparad);
+	const visaSemester = $derived(
+		sem.utgaende.betaldaDagar !== 0 ||
+			sem.utgaende.obetaldaDagar !== 0 ||
+			sparadeDagar !== 0 ||
+			uttagnaIPerioden !== 0
+	);
+
+	/** Halva semesterdagar förekommer. Heltal skrivs utan decimaler. */
+	const formateraDagar = (dagar: number) =>
+		Number.isInteger(dagar) ? String(dagar) : formateraAntal(dagar);
 </script>
 
 <article class="lonespec" style="--accent: {vy.foretag.branding.accentFarg}">
@@ -235,6 +249,41 @@
 			</tbody>
 		</table>
 	</section>
+
+	{#if visaSemester}
+		<!--
+			Srf menar att saldon hör hemma i en portal, för att de hinner bli inaktuella. Vi har
+			ingen portal, och en anställd som inte ser sina dagar någonstans frågar lönekontoret.
+		-->
+		<section class="semester">
+			<h2>Semesterdagar</h2>
+			<div class="saldon">
+				<div class="saldo">
+					<span class="antal tabular">{formateraDagar(sem.utgaende.betaldaDagar)}</span>
+					<span class="finstilt">betalda kvar</span>
+				</div>
+				{#if sem.utgaende.obetaldaDagar > 0}
+					<div class="saldo">
+						<span class="antal tabular">{formateraDagar(sem.utgaende.obetaldaDagar)}</span>
+						<span class="finstilt">obetalda</span>
+					</div>
+				{/if}
+				{#if sparadeDagar > 0}
+					<div class="saldo">
+						<span class="antal tabular">{formateraDagar(sparadeDagar)}</span>
+						<span class="finstilt">sparade</span>
+					</div>
+				{/if}
+				{#if uttagnaIPerioden > 0}
+					<div class="saldo">
+						<span class="antal tabular">{formateraDagar(uttagnaIPerioden)}</span>
+						<span class="finstilt">uttagna i perioden</span>
+					</div>
+				{/if}
+			</div>
+			<div class="finstilt">Semesteråret {sem.utgaende.semesterar} löper 1 april–31 mars.</div>
+		</section>
+	{/if}
 
 	<section class="slutsumma">
 		<div class="etikett">
@@ -510,6 +559,35 @@
 		font-size: 14pt;
 		font-weight: 700;
 		letter-spacing: -0.01em;
+	}
+
+	/* ── semester ── */
+	.semester {
+		margin-bottom: 5mm;
+		padding-bottom: 3mm;
+		border-bottom: 1px solid var(--regel);
+	}
+	.semester h2 {
+		margin: 0 0 1.5mm;
+		font-size: 7pt;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.09em;
+		color: var(--dov);
+	}
+	.saldon {
+		display: flex;
+		gap: 10mm;
+		margin-bottom: 1mm;
+	}
+	.saldo {
+		display: flex;
+		align-items: baseline;
+		gap: 1.5mm;
+	}
+	.saldo .antal {
+		font-size: 11pt;
+		font-weight: 600;
 	}
 
 	.arbetsgivarkostnad {

@@ -9,8 +9,8 @@ import { Anstalld } from '$lib/schema/anstalld';
 import { Foretag } from '$lib/schema/foretag';
 import { Loneart, Loneartsplan } from '$lib/schema/loneart';
 import { Parametrar } from '$lib/schema/parametrar';
-import { LonespecInput } from '$lib/schema/lonespec';
-import { DATA_DIR, lasFil, skrivFil } from './store';
+import { Lonespec, type LonespecInput } from '$lib/schema/lonespec';
+import { dataKatalog, lasFil, skrivFil } from './store';
 
 const krav = async <T>(sokvag: string, schema: z.ZodType<T>): Promise<T> => {
 	const v = await lasFil(sokvag, schema);
@@ -22,7 +22,7 @@ const krav = async <T>(sokvag: string, schema: z.ZodType<T>): Promise<T> => {
 
 const jsonFiler = async (katalog: string): Promise<string[]> => {
 	try {
-		const filer = await readdir(resolve(DATA_DIR, katalog));
+		const filer = await readdir(resolve(dataKatalog(), katalog));
 		return filer.filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, '')).sort();
 	} catch (e) {
 		if ((e as NodeJS.ErrnoException).code === 'ENOENT') return [];
@@ -31,8 +31,41 @@ const jsonFiler = async (katalog: string): Promise<string[]> => {
 };
 
 export const hamtaForetag = () => krav('foretag.json', Foretag);
+export const sparaForetag = (f: Foretag) => skrivFil('foretag.json', Foretag, f);
+
 export const hamtaAnstalld = (id: string) => krav(`anstallda/${id}.json`, Anstalld);
+export const sparaAnstalld = (a: Anstalld) => skrivFil(`anstallda/${a.id}.json`, Anstalld, a);
+export const finnsAnstalld = async (id: string) =>
+	(await lasFil(`anstallda/${id}.json`, Anstalld)) !== null;
+
 export const hamtaParametrar = (ar: string) => krav(`parametrar/${ar}.json`, Parametrar);
+
+export const sparaLoneartsplan = (lonearter: Loneart[]) =>
+	skrivFil('lonearter.json', Loneartsplan, lonearter);
+
+/** Hela planen, även inaktiva lönearter. `hamtaLoneartsplan` filtrerar bort de inaktiva. */
+export const hamtaAllaLonearter = () => krav('lonearter.json', Loneartsplan);
+
+/**
+ * `"Anna"`, `"Andersson"` → `"anna-andersson"`, `"anna-andersson-2"` om den är upptagen.
+ * Id:t är filnamn och URL — det måste vara stabilt och får inte krocka.
+ */
+export async function ledigtAnstalldId(fornamn: string, efternamn: string): Promise<string> {
+	const bas =
+		`${fornamn}-${efternamn}`
+			.toLowerCase()
+			.normalize('NFD')
+			.replace(/[̀-ͯ]/g, '')
+			.replace(/[^a-z0-9]+/g, '-')
+			.replace(/^-+|-+$/g, '') || 'anstalld';
+
+	if (!(await finnsAnstalld(bas))) return bas;
+	for (let n = 2; n < 1000; n++) {
+		const kandidat = `${bas}-${n}`;
+		if (!(await finnsAnstalld(kandidat))) return kandidat;
+	}
+	throw new Error(`Hittar inget ledigt id för ${bas}.`);
+}
 
 export const hamtaLoneartsplan = async (): Promise<Map<number, Loneart>> => {
 	const lonearter = await krav('lonearter.json', Loneartsplan);
@@ -50,10 +83,17 @@ export const listaPerioder = (anstalldId: string) => jsonFiler(`lonespecar/${ans
 const specSokvag = (anstalldId: string, period: string) => `lonespecar/${anstalldId}/${period}.json`;
 
 export const hamtaLonespec = (anstalldId: string, period: string) =>
-	lasFil(specSokvag(anstalldId, period), LonespecInput);
+	lasFil(specSokvag(anstalldId, period), Lonespec);
 
-export const sparaLonespec = (spec: LonespecInput) =>
-	skrivFil(specSokvag(spec.anstalldId, spec.period), LonespecInput, spec);
+export const skrivLonespec = (spec: Lonespec) =>
+	skrivFil(specSokvag(spec.anstalldId, spec.period), Lonespec, spec);
+
+/** Alla sparade specifikationer för en anställd, i periodordning. */
+export const listaLonespecar = async (anstalldId: string): Promise<Lonespec[]> => {
+	const perioder = await listaPerioder(anstalldId);
+	const alla = await Promise.all(perioder.map((p) => hamtaLonespec(anstalldId, p)));
+	return alla.filter((l): l is Lonespec => l !== null).sort((a, b) => a.period.localeCompare(b.period));
+};
 
 /** Sista dagen i månaden. `new Date(år, månad, 0)` ger föregående månads sista dag. */
 const sistaDagen = (period: string): string => {
