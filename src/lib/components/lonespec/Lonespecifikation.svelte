@@ -128,16 +128,25 @@
 			<dl>
 				<dt>Bruttolön</dt>
 				<dd class="tabular">{formateraOre(r.underlag.kontantbruttoOre)}</dd>
-				{#if r.underlag.engangsUnderlagOre !== 0}
-					<dt>Engångsbelopp</dt>
-					<dd class="tabular">{formateraOre(r.underlag.engangsUnderlagOre)}</dd>
-				{/if}
 				{#if r.underlag.formansbruttoOre !== 0}
 					<dt>Skattepliktiga förmåner</dt>
 					<dd class="tabular">{formateraOre(r.underlag.formansbruttoOre)}</dd>
 				{/if}
-				<dt class="summa">Skattepliktig inkomst</dt>
+				<dt class="summa">Underlag tabellskatt</dt>
 				<dd class="summa tabular">{formateraOre(r.underlag.underlagSkattOre)}</dd>
+
+				<!--
+					Engångsbelopp står UNDER summan, inte över. Det ingår inte i tabellunderlaget —
+					det beskattas separat med engångsskatt. Låg det ovanför skulle kolumnen se ut
+					att påstå att 45 000 + 20 000 = 45 000, och den som inte litar på en siffra
+					litar inte på dokumentet.
+				-->
+				{#if r.underlag.engangsUnderlagOre !== 0}
+					<dt class="efter-summa">
+						Engångsbelopp <span class="finstilt">beskattas separat</span>
+					</dt>
+					<dd class="efter-summa tabular">{formateraOre(r.underlag.engangsUnderlagOre)}</dd>
+				{/if}
 			</dl>
 		</div>
 
@@ -453,6 +462,11 @@
 		border-top: 1px solid var(--regel);
 		padding-top: 1mm;
 		margin-top: 0.5mm;
+	}
+	/* Står utanför summeringen och ska se ut att göra det. */
+	.block .efter-summa {
+		color: var(--dov);
+		padding-top: 1mm;
 	}
 
 	/* ── ackumulatorer ── */

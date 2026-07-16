@@ -5,6 +5,9 @@ import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 
 export default defineConfig({
+	// bits-ui (som shadcn-svelte bygger på) skickar med okompilerade .svelte-filer. Utan detta
+	// externaliseras de vid SSR och hamnar hos Nodes ESM-laddare, som inte kan ".svelte".
+	ssr: { noExternal: ['bits-ui'] },
 	plugins: [
 		tailwindcss(),
 		sveltekit({

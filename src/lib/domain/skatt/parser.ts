@@ -60,6 +60,18 @@ export interface SkattetabellIndex {
 	readonly tabeller: ReadonlyMap<number, Skattetabell>;
 }
 
+/**
+ * Bygger ett index ur färdiga tabeller.
+ *
+ * Behövs för att skicka tabellen till webbläsaren: ett `Map` överlever inte serialisering, men
+ * `Skattetabell` är rena arrayer och tal. Servern skickar bara den anställdas egen tabell — 1 av
+ * 14, ca 10 kB — och klienten bygger tillbaka indexet så att motorn kan köra direkt i
+ * förhandsvisningen.
+ */
+export const skattetabellIndexAv = (tabeller: readonly Skattetabell[]): SkattetabellIndex => ({
+	tabeller: new Map(tabeller.map((t) => [t.tabell, t]))
+});
+
 export class SkattetabellFormatError extends Error {
 	constructor(radnummer: number, orsak: string, rad: string) {
 		super(`Rad ${radnummer}: ${orsak}\n  ${JSON.stringify(rad)}`);
