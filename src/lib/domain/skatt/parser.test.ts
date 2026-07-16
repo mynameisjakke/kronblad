@@ -4,6 +4,11 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { parseSkattetabell, SkattetabellFormatError, type Skikt } from './parser';
 
+const las = (ar: number) =>
+	readFileSync(
+		fileURLToPath(new URL(`../../data/skattetabeller/allmanna-tabeller-manad-${ar}.txt`, import.meta.url))
+	);
+
 const FIL = fileURLToPath(
 	new URL('../../data/skattetabeller/allmanna-tabeller-manad-2026.txt', import.meta.url)
 );
@@ -12,27 +17,43 @@ const bytes = readFileSync(FIL);
 const innehall = bytes.toString('utf8');
 
 /**
- * Ändras denna, har filen bytts ut. Se README i skattetabeller/. En ny fil får inte smygas in:
- * varje lönespecifikation stämplas med den sha256 den räknades fram ur.
+ * Ändras någon av dessa har filen bytts ut. Se README i skattetabeller/. En ny fil får inte
+ * smygas in: varje lönespecifikation stämplas med den sha256 den räknades fram ur.
  */
-const FORVANTAD_SHA256 = '8c5abe81d774ce083fec81ceed430282e39208c8b5a7a961a4760e4875e850ce';
+const SHA256 = {
+	2024: 'eb2f8952500fd2d63452b233e40d0822b155f175ef2f49e5733a2d8e2238f428',
+	2025: 'fcf50442cdc54e092f403f3340289c5991c3d2d6d8264d46a6f4c4aecd226c1f',
+	2026: '8c5abe81d774ce083fec81ceed430282e39208c8b5a7a961a4760e4875e850ce'
+};
 
-describe('skattetabellsfilen 2026', () => {
+const RADER = { 2024: 7587, 2025: 7934, 2026: 7966 };
+
+describe.each([2024, 2025, 2026] as const)('skattetabellsfilen %i', (ar) => {
+	const b = las(ar);
+
 	it('är exakt den fil vi granskat', () => {
-		expect(createHash('sha256').update(bytes).digest('hex')).toBe(FORVANTAD_SHA256);
+		expect(createHash('sha256').update(b).digest('hex')).toBe(SHA256[ar]);
 	});
 
 	it('inleds med UTF-8 BOM', () => {
-		expect(bytes.subarray(0, 3)).toEqual(Buffer.from([0xef, 0xbb, 0xbf]));
+		expect(b.subarray(0, 3)).toEqual(Buffer.from([0xef, 0xbb, 0xbf]));
 	});
 
-	it('har 7 966 rader om exakt 49 tecken', () => {
-		const rader = innehall
+	it('har rader om exakt 49 tecken', () => {
+		const rader = b
+			.toString('utf8')
 			.replace(/^﻿/, '')
 			.split('\n')
 			.filter((r: string) => r.length > 0);
-		expect(rader).toHaveLength(7966);
+		expect(rader).toHaveLength(RADER[ar]);
 		expect([...new Set(rader.map((r) => r.length))]).toEqual([49]);
+	});
+
+	it('går att tolka och ger alla 14 tabeller', () => {
+		const index = parseSkattetabell(b.toString('utf8'));
+		expect([...index.tabeller.keys()].sort((x, y) => x - y)).toEqual([
+			29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42
+		]);
 	});
 });
 

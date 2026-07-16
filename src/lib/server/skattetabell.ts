@@ -8,9 +8,14 @@
  */
 import { createHash } from 'node:crypto';
 import { parseSkattetabell, type SkattetabellIndex } from '$lib/domain/skatt/parser';
+import tabell2024 from '$lib/data/skattetabeller/allmanna-tabeller-manad-2024.txt?raw';
+import tabell2025 from '$lib/data/skattetabeller/allmanna-tabeller-manad-2025.txt?raw';
 import tabell2026 from '$lib/data/skattetabeller/allmanna-tabeller-manad-2026.txt?raw';
 
+/** Ett år, en fil. Vilken som används styrs av `parametrar/{år}.json`. */
 const FILER: Readonly<Record<string, string>> = {
+	'allmanna-tabeller-manad-2024.txt': tabell2024,
+	'allmanna-tabeller-manad-2025.txt': tabell2025,
 	'allmanna-tabeller-manad-2026.txt': tabell2026
 };
 

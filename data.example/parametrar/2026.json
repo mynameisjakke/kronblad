@@ -8,19 +8,37 @@
 		{
 			"kolumn": 1,
 			"steg": [
-				{ "tomArslonOre": 2504100, "procent": 0 },
-				{ "tomArslonOre": 8280000, "procent": 10 },
-				{ "tomArslonOre": 19200000, "procent": 21 },
-				{ "tomArslonOre": 47760000, "procent": 26 },
-				{ "tomArslonOre": 66000000, "procent": 34 },
-				{ "tomArslonOre": null, "procent": 54 }
+				{
+					"tomArslonOre": 2504100,
+					"procent": 0
+				},
+				{
+					"tomArslonOre": 8280000,
+					"procent": 10
+				},
+				{
+					"tomArslonOre": 19200000,
+					"procent": 21
+				},
+				{
+					"tomArslonOre": 47760000,
+					"procent": 26
+				},
+				{
+					"tomArslonOre": 66000000,
+					"procent": 34
+				},
+				{
+					"tomArslonOre": null,
+					"procent": 54
+				}
 			]
 		}
 	],
 	"ersattningar": {
 		"milOreEgenBil": 2500,
-		"milOreFormansbilDiesel": 1200,
-		"milOreFormansbilOvrigt": 950,
+		"milOreFormansbilEldriven": 950,
+		"milOreFormansbilOvrigt": 1200,
 		"traktamenteHelDagOre": 30000,
 		"traktamenteHalvDagOre": 15000,
 		"traktamenteNattOre": 15000

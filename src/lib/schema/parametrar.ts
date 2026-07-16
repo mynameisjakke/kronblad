@@ -39,11 +39,21 @@ export const Parametrar = z.object({
 	),
 
 	ersattningar: z.object({
-		/** Skattefri milersättning egen bil. 2026: 25,00 kr/mil. */
+		/** Skattefri milersättning egen bil. 25,00 kr/mil sedan 2023. */
 		milOreEgenBil: Ore,
-		milOreFormansbilDiesel: Ore.nullable(),
+		/**
+		 * Drivmedel vid bilförmån. Axeln är **el eller inte el** — den gamla uppdelningen
+		 * diesel/övrigt avskaffades 1 januari 2023.
+		 *
+		 * `helt eldriven` 9,50 kr/mil. `övrigt` 12,00 kr/mil och rymmer diesel, bensin, etanol och
+		 * laddhybrid. Fällan: 9,50 finns kvar som siffra men betyder numera el, inte bensin.
+		 */
+		milOreFormansbilEldriven: Ore.nullable(),
 		milOreFormansbilOvrigt: Ore.nullable(),
-		/** Traktamente 2026: 300 / 150 / 150 kr. Kräver övernattning utanför den vanliga orten. */
+		/**
+		 * Traktamente. 290/145/145 kr 2024–2025, 300/150/150 kr från 2026.
+		 * Kräver övernattning utanför den vanliga orten.
+		 */
 		traktamenteHelDagOre: Ore,
 		traktamenteHalvDagOre: Ore,
 		traktamenteNattOre: Ore

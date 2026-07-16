@@ -1,18 +1,21 @@
 # Skattetabeller
 
-Officiella skattetabeller från Skatteverket. Committade ordagrant, inklusive BOM.
+Officiella skattetabeller från Skatteverket. Committade ordagrant, inklusive BOM. En fil per år —
+vilken som används styrs av `skattetabellFil` i `data/parametrar/{år}.json`.
 
-## allmanna-tabeller-manad-2026.txt
+Alla tre har identiskt format: 49 tecken per rad, period `30`, tabell 29–42, typ `B`/`%`.
 
-| | |
-|---|---|
-| **Källa** | <https://skatteverket.se/download/18.1522bf3f19aea8075ba5af/1765287119989/allmanna-tabeller-manad.txt> |
-| **Nedladdad** | 2026-07-16 |
-| **Storlek** | 398 303 byte |
-| **Rader** | 7 966 |
-| **sha256** | `8c5abe81d774ce083fec81ceed430282e39208c8b5a7a961a4760e4875e850ce` |
-| **Tabeller** | 29–42 (14 st) |
-| **Period** | `30` = månadslön |
+| År | Rader | sha256 | Nedladdad |
+|---|---|---|---|
+| 2024 | 7 587 | `eb2f8952500fd2d63452b233e40d0822b155f175ef2f49e5733a2d8e2238f428` | 2026-07-16 |
+| 2025 | 7 934 | `fcf50442cdc54e092f403f3340289c5991c3d2d6d8264d46a6f4c4aecd226c1f` | 2026-07-16 |
+| 2026 | 7 966 | `8c5abe81d774ce083fec81ceed430282e39208c8b5a7a961a4760e4875e850ce` | 2026-07-16 |
+
+Källor (URL:erna innehåller CMS-id och tidsstämpel — de byts ut vid ompublicering):
+
+- 2024 <https://skatteverket.se/download/18.7da1d2e118be03f8e4f2f4a/1702375831435/allmanna-tabeller-manad.txt>
+- 2025 <https://skatteverket.se/download/18.262c54c219391f2e9632604/1733848831591/allmanna-tabeller-manad.txt>
+- 2026 <https://skatteverket.se/download/18.1522bf3f19aea8075ba5af/1765287119989/allmanna-tabeller-manad.txt>
 
 Index över Skatteverkets tekniska beskrivningar:
 <https://skatteverket.se/privat/skatter/arbeteochinkomst/skattetabeller/tekniskbeskrivningforskattetabeller.4.319dc1451507f2f99e86ee.html>
